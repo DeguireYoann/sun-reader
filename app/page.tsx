@@ -6,7 +6,10 @@ import Clock from './components/Clock';
 import HeroBanner from './components/HeroBanner';
 import Dashboard from './components/Dashboard';
 import ToastContainer from './components/ToastContainer';
-import { SolarData } from './types/nasa';
+import EventDetailDrawer from './components/EventDetailDrawer';
+import { SolarData, CMEEvent, SolarFlare, GeomagneticStorm } from './types/nasa';
+
+type EventType = 'cme' | 'flare' | 'storm';
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState('dashboard');
@@ -15,6 +18,18 @@ export default function Home() {
     flares: number;
     storms: number;
   } | undefined>(undefined);
+  const [selectedEvent, setSelectedEvent] = useState<{
+    event: CMEEvent | SolarFlare | GeomagneticStorm;
+    type: EventType;
+  } | null>(null);
+
+  const handleEventSelect = useCallback((event: CMEEvent | SolarFlare | GeomagneticStorm, type: EventType) => {
+    setSelectedEvent({ event, type });
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedEvent(null);
+  }, []);
 
   const handleDataLoad = useCallback((data: SolarData) => {
     setEventCount({
@@ -48,8 +63,16 @@ export default function Home() {
         {activeSection !== 'dashboard' && <div className="h-20" />}
 
         {/* Dashboard Content */}
-        <Dashboard activeSection={activeSection} onDataLoad={handleDataLoad} />
+        <Dashboard activeSection={activeSection} onDataLoad={handleDataLoad} onEventSelect={handleEventSelect} />
       </main>
+
+      {/* Event Detail Drawer */}
+      <EventDetailDrawer
+        event={selectedEvent?.event ?? null}
+        eventType={selectedEvent?.type ?? null}
+        isOpen={selectedEvent !== null}
+        onClose={handleCloseDrawer}
+      />
     </div>
   );
 }

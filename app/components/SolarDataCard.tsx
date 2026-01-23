@@ -9,6 +9,7 @@ type EventType = 'cme' | 'flare' | 'storm';
 interface SolarDataCardProps {
   type: EventType;
   event: CMEEvent | SolarFlare | GeomagneticStorm;
+  onClick?: (event: CMEEvent | SolarFlare | GeomagneticStorm, type: EventType) => void;
 }
 
 const typeConfig = {
@@ -45,9 +46,15 @@ function getStatusColor(level: 'low' | 'medium' | 'high' | 'extreme'): string {
   }
 }
 
-export default function SolarDataCard({ type, event }: SolarDataCardProps) {
+export default function SolarDataCard({ type, event, onClick }: SolarDataCardProps) {
   const config = typeConfig[type];
   const Icon = config.icon;
+
+  const handleClick = () => {
+    if (onClick) {
+      onClick(event, type);
+    }
+  };
 
   const renderContent = () => {
     switch (type) {
@@ -169,7 +176,13 @@ export default function SolarDataCard({ type, event }: SolarDataCardProps) {
   };
 
   return (
-    <div className="glass-card p-4 transition-all duration-300 hover:scale-[1.02] cursor-pointer group">
+    <div
+      className="glass-card p-4 transition-all duration-300 hover:scale-[1.02] cursor-pointer group"
+      onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && handleClick()}
+    >
       {/* Header */}
       <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
         <div

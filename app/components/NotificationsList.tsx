@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Bell, Sun, Flame, CloudLightning, Zap, Radio, AlertCircle, ExternalLink, RefreshCw, Filter } from 'lucide-react';
 import { NASANotification, NotificationType } from '../types/nasa';
-import { fetchNotifications, formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
+import { formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
+import { fetchNotificationsFromAPI } from '../lib/client-api';
 
 const typeIcons: Record<string, React.ReactNode> = {
   CME: <Sun size={18} />,
@@ -33,7 +34,7 @@ export default function NotificationsList() {
   const loadNotifications = async () => {
     setLoading(true);
     try {
-      const data = await fetchNotifications(10, filter);
+      const data = await fetchNotificationsFromAPI(10, filter);
       // Sort by date (most recent first)
       const sorted = data.sort(
         (a, b) => new Date(b.messageIssueTime).getTime() - new Date(a.messageIssueTime).getTime()

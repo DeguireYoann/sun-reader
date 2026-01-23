@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { RefreshCw, Sun, Flame, CloudLightning, AlertTriangle } from 'lucide-react';
 import { SolarData, CMEEvent, SolarFlare, GeomagneticStorm } from '../types/nasa';
-import { fetchAllSolarData } from '../lib/nasa-api';
+import { fetchSolarDataFromAPI } from '../lib/client-api';
 import SolarDataCard from './SolarDataCard';
 import NotificationsList from './NotificationsList';
 
@@ -17,14 +17,17 @@ const sortFlares = (events: SolarFlare[]) =>
 const sortStorms = (events: GeomagneticStorm[]) =>
   [...events].sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
 
+type EventType = 'cme' | 'flare' | 'storm';
+
 interface DashboardProps {
   activeSection: string;
   onDataLoad?: (data: SolarData) => void;
+  onEventSelect?: (event: CMEEvent | SolarFlare | GeomagneticStorm, type: EventType) => void;
 }
 
 const AUTO_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 
-export default function Dashboard({ activeSection, onDataLoad }: DashboardProps) {
+export default function Dashboard({ activeSection, onDataLoad, onEventSelect }: DashboardProps) {
   const [data, setData] = useState<SolarData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export default function Dashboard({ activeSection, onDataLoad }: DashboardProps)
     setError(null);
 
     try {
-      const solarData = await fetchAllSolarData(30);
+      const solarData = await fetchSolarDataFromAPI();
       setData(solarData);
       setLastUpdated(new Date());
       onDataLoad?.(solarData);
@@ -119,7 +122,7 @@ export default function Dashboard({ activeSection, onDataLoad }: DashboardProps)
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {sortedCME.slice(0, 12).map((event) => (
-                  <SolarDataCard key={event.activityID} type="cme" event={event} />
+                  <SolarDataCard key={event.activityID} type="cme" event={event} onClick={onEventSelect} />
                 ))}
               </div>
             )}
@@ -139,7 +142,7 @@ export default function Dashboard({ activeSection, onDataLoad }: DashboardProps)
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {sortedFlares.slice(0, 12).map((event) => (
-                  <SolarDataCard key={event.flrID} type="flare" event={event} />
+                  <SolarDataCard key={event.flrID} type="flare" event={event} onClick={onEventSelect} />
                 ))}
               </div>
             )}
@@ -159,7 +162,7 @@ export default function Dashboard({ activeSection, onDataLoad }: DashboardProps)
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {sortedStorms.slice(0, 12).map((event) => (
-                  <SolarDataCard key={event.gstID} type="storm" event={event} />
+                  <SolarDataCard key={event.gstID} type="storm" event={event} onClick={onEventSelect} />
                 ))}
               </div>
             )}
@@ -193,13 +196,13 @@ export default function Dashboard({ activeSection, onDataLoad }: DashboardProps)
               <h3 className="text-xl font-bold mb-4">Recent Events</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {sortedCME.slice(0, 2).map((event) => (
-                  <SolarDataCard key={event.activityID} type="cme" event={event} />
+                  <SolarDataCard key={event.activityID} type="cme" event={event} onClick={onEventSelect} />
                 ))}
                 {sortedFlares.slice(0, 2).map((event) => (
-                  <SolarDataCard key={event.flrID} type="flare" event={event} />
+                  <SolarDataCard key={event.flrID} type="flare" event={event} onClick={onEventSelect} />
                 ))}
                 {sortedStorms.slice(0, 2).map((event) => (
-                  <SolarDataCard key={event.gstID} type="storm" event={event} />
+                  <SolarDataCard key={event.gstID} type="storm" event={event} onClick={onEventSelect} />
                 ))}
               </div>
             </div>

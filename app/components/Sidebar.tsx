@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   LayoutDashboard,
   Sun,
@@ -9,6 +10,7 @@ import {
   Bell,
   Menu,
   X,
+  BookOpen,
 } from 'lucide-react';
 
 interface NavItem {
@@ -100,6 +102,16 @@ export default function Sidebar({ activeSection, onSectionChange }: SidebarProps
               <span className="font-medium">{item.label}</span>
             </button>
           ))}
+
+          {/* Guide Link */}
+          <Link
+            href="/guide"
+            onClick={() => setIsOpen(false)}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-left text-gray-400 hover:text-white hover:bg-white/5 mt-4 border-t border-white/10 pt-6"
+          >
+            <BookOpen size={20} />
+            <span className="font-medium">Learn</span>
+          </Link>
         </nav>
 
         {/* Bottom Status */}

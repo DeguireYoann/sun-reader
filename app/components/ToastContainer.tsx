@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { X, Bell, Sun, Flame, CloudLightning, Zap, Radio, AlertCircle } from 'lucide-react';
 import { NASANotification } from '../types/nasa';
-import { fetchNotifications, formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
+import { formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
+import { fetchNotificationsFromAPI } from '../lib/client-api';
+import { useDismissedNotifications } from '../hooks/useDismissedNotifications';
 
 interface Toast {
   id: string;
@@ -23,15 +25,19 @@ const typeIcons: Record<string, React.ReactNode> = {
 export default function ToastContainer() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [loading, setLoading] = useState(true);
+  const { dismiss, dismissAll, filterDismissed } = useDismissedNotifications();
 
   useEffect(() => {
     const loadNotifications = async () => {
       setLoading(true);
       try {
-        const notifications = await fetchNotifications(10, 'all');
+        const notifications = await fetchNotificationsFromAPI(10, 'all');
+
+        // Filter out previously dismissed notifications
+        const filteredNotifications = filterDismissed(notifications);
 
         // Create toasts from notifications (most recent first)
-        const newToasts: Toast[] = notifications
+        const newToasts: Toast[] = filteredNotifications
           .sort((a, b) =>
             new Date(b.messageIssueTime).getTime() - new Date(a.messageIssueTime).getTime()
           )
@@ -51,9 +57,12 @@ export default function ToastContainer() {
     };
 
     loadNotifications();
-  }, []);
+  }, [filterDismissed]);
 
   const dismissToast = (id: string) => {
+    // Persist to localStorage
+    dismiss(id);
+
     setToasts((prev) =>
       prev.map((toast) =>
         toast.id === id ? { ...toast, visible: false } : toast
@@ -66,7 +75,11 @@ export default function ToastContainer() {
     }, 300);
   };
 
-  const dismissAll = () => {
+  const dismissAllToasts = () => {
+    // Persist all visible toast IDs to localStorage
+    const visibleIds = toasts.filter((t) => t.visible).map((t) => t.id);
+    dismissAll(visibleIds);
+
     setToasts((prev) => prev.map((toast) => ({ ...toast, visible: false })));
     setTimeout(() => {
       setToasts([]);
@@ -90,7 +103,7 @@ export default function ToastContainer() {
           </span>
         </div>
         <button
-          onClick={dismissAll}
+          onClick={dismissAllToasts}
           className="text-xs text-gray-400 hover:text-white transition-colors px-2 py-1 rounded hover:bg-white/10"
         >
           Dismiss All
