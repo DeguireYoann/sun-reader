@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 
 const LINKS = [
   { href: '/', label: 'Sun' },
+  { href: '/ops', label: 'Ops' },
   { href: '/space-weather', label: 'Space weather' },
   { href: '/iss', label: 'ISS' },
   { href: '/asteroids', label: 'Asteroids' },
