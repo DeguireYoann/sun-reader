@@ -1,6 +1,6 @@
 import TopNav from '../TopNav';
 
-export type SpaceTab = '/space-weather' | '/iss' | '/asteroids' | '/satellites';
+export type SpaceTab = '/space-weather' | '/iss' | '/asteroids' | '/satellites' | '/outages';
 
 /** Pages about Earth's neighbourhood use the cool Orbite accent; the rest stay solar. */
 const ORBIT_TABS: readonly SpaceTab[] = ['/iss', '/satellites'];
