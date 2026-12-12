@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { auroraLatitude, getSpaceWeather, kpLevel } from '../lib/space/space-weather';
+import { persistAfterResponse } from '../lib/server/db/background';
+import { saveSpaceWeather } from '../lib/server/db/persist';
 import SpacePageShell, { ErrorNote, StatCard } from '../components/space/SpacePageShell';
 import KpChart from '../components/space/KpChart';
 import Sparkline from '../components/space/Sparkline';
@@ -31,6 +33,7 @@ function fmtUtc(iso: string) {
 
 export default async function SpaceWeatherPage() {
   const sw = await getSpaceWeather();
+  persistAfterResponse('space-weather page', () => saveSpaceWeather(sw));
   const kp = sw.kpNow?.kp ?? sw.kpHistory.at(-1)?.kp ?? null;
   const level = kp !== null ? kpLevel(kp) : null;
   const maxForecast = sw.kpForecast.reduce((m, p) => Math.max(m, p.kp), 0);
