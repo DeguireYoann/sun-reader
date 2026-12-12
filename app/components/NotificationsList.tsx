@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Bell, Sun, Flame, CloudLightning, Zap, Radio, AlertCircle, ExternalLink, RefreshCw, Filter } from 'lucide-react';
 import { NASANotification, NotificationType } from '../types/nasa';
 import { formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
@@ -31,25 +31,33 @@ export default function NotificationsList() {
   const [filter, setFilter] = useState<NotificationType>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const loadNotifications = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchNotificationsFromAPI(10, filter);
-      // Sort by date (most recent first)
-      const sorted = data.sort(
-        (a, b) => new Date(b.messageIssueTime).getTime() - new Date(a.messageIssueTime).getTime()
-      );
-      setNotifications(sorted);
-    } catch (error) {
-      console.error('Failed to load notifications:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [reloadKey, setReloadKey] = useState(0);
 
+  // Fetch on mount, on filter change and on manual refresh. Stale responses are ignored.
   useEffect(() => {
-    loadNotifications();
-  }, [filter]);
+    let cancelled = false;
+    fetchNotificationsFromAPI(10, filter)
+      .then((data) => {
+        if (cancelled) return;
+        // Most recent first
+        const sorted = [...data].sort(
+          (x, y) => new Date(y.messageIssueTime).getTime() - new Date(x.messageIssueTime).getTime()
+        );
+        setNotifications(sorted);
+      })
+      .catch((error) => console.error('Failed to load notifications:', error))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [filter, reloadKey]);
+
+  const loadNotifications = useCallback(() => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
@@ -73,7 +81,10 @@ export default function NotificationsList() {
             <Filter size={16} className="text-gray-400" />
             <select
               value={filter}
-              onChange={(e) => setFilter(e.target.value as NotificationType)}
+              onChange={(e) => {
+                setLoading(true);
+                setFilter(e.target.value as NotificationType);
+              }}
               className="bg-transparent text-sm focus:outline-none cursor-pointer"
             >
               {filterOptions.map((option) => (
