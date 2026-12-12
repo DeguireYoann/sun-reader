@@ -125,9 +125,48 @@ function PsychedelicSun() {
 
 
 // Particules
+// Random layout generated once at module load (keeps render pure).
+function buildPositions(particleCount: number) {
+  const pos = new Float32Array(particleCount * 3);
+  for (let i = 0; i < particleCount; i++) {
+    const radius = 3 + Math.random() * 4;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+
+    pos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    pos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+    pos[i * 3 + 2] = radius * Math.cos(phi);
+  }
+  return pos;
+}
+
+function buildColors(particleCount: number) {
+  const cols = new Float32Array(particleCount * 3);
+  const colorOptions = [
+    new THREE.Color('#ff6b9d'),
+    new THREE.Color('#cc66ff'),
+    new THREE.Color('#ffc107'),
+    new THREE.Color('#ff6b35'),
+    new THREE.Color('#ff00ff'),
+  ];
+
+  for (let i = 0; i < particleCount; i++) {
+    const color = colorOptions[Math.floor(Math.random() * colorOptions.length)];
+    cols[i * 3] = color.r;
+    cols[i * 3 + 1] = color.g;
+    cols[i * 3 + 2] = color.b;
+  }
+  return cols;
+}
+
+const PARTICLE_COUNT = 200;
+const PARTICLES = {
+  positions: buildPositions(PARTICLE_COUNT),
+  colors: buildColors(PARTICLE_COUNT),
+};
+
 function Particles() {
   const particlesRef = useRef<THREE.Points>(null);
-  const particleCount = 200;
 
   const circleTexture = useMemo(() => {
     const size = 64;
@@ -155,38 +194,7 @@ function Particles() {
   }, []);
 
 
-  const positions = useMemo(() => {
-    const pos = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-      const radius = 3 + Math.random() * 4;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-
-      pos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-      pos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-      pos[i * 3 + 2] = radius * Math.cos(phi);
-    }
-    return pos;
-  }, []);
-
-  const colors = useMemo(() => {
-    const cols = new Float32Array(particleCount * 3);
-    const colorOptions = [
-      new THREE.Color('#ff6b9d'),
-      new THREE.Color('#cc66ff'),
-      new THREE.Color('#ffc107'),
-      new THREE.Color('#ff6b35'),
-      new THREE.Color('#ff00ff'),
-    ];
-
-    for (let i = 0; i < particleCount; i++) {
-      const color = colorOptions[Math.floor(Math.random() * colorOptions.length)];
-      cols[i * 3] = color.r;
-      cols[i * 3 + 1] = color.g;
-      cols[i * 3 + 2] = color.b;
-    }
-    return cols;
-  }, []);
+  const { positions, colors } = PARTICLES;
 
   useFrame((state) => {
     if (particlesRef.current) {
