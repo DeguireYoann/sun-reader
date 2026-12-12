@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto';
 import type { NASANotification, SolarData } from '../../../types/nasa';
 import type { AsteroidFeed } from '../../space/neo';
 import type { SpaceWeather } from '../../space/space-weather';
+import type { Disaster, NaturalEvent, Quake } from '../../world/types';
+import type { Incident, KevEntry, OutagesReport } from '../../outages/types';
+import type { IodaEventRow } from '../../outages/cyber';
 import { getDb } from './client';
 import { SNAPSHOT_RETENTION_DAYS } from './schema';
 
@@ -21,13 +24,35 @@ async function upsert(
   const sql = await getDb();
   const names = Object.keys(columns);
   const recordDef = names.map((n) => `${n} ${columns[n]}`).join(', ');
-  await sql.query(
-    `insert into ${table} (${names.join(', ')})
-     select ${names.join(', ')} from jsonb_to_recordset($1::jsonb) as x(${recordDef})
-     ${conflict}`,
-    [JSON.stringify(rows)]
-  );
+  // Big lists (the ~1,500-row KEV catalog) go in chunks to keep each request small.
+  for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
+    await sql.query(
+      `insert into ${table} (${names.join(', ')})
+       select ${names.join(', ')} from jsonb_to_recordset($1::jsonb) as x(${recordDef})
+       ${conflict}`,
+      [JSON.stringify(rows.slice(i, i + UPSERT_CHUNK))]
+    );
+  }
 }
+
+const UPSERT_CHUNK = 500;
+
+/**
+ * `on conflict ... do update` that only writes when a tracked column changed,
+ * so a daily re-read of the same events costs no row writes.
+ */
+function updateIfChanged(table: string, key: string, cols: string[], extra = '') {
+  const t = (c: string) => `${table}.${c}`;
+  return `on conflict (${key}) do update set ${cols.map((c) => `${c} = excluded.${c}`).join(', ')}${extra}, updated_at = now()
+    where (${cols.map(t).join(', ')}) is distinct from (${cols.map((c) => `excluded.${c}`).join(', ')})`;
+}
+
+/** Deduplicates by key (a batch with the same key twice makes Postgres refuse the upsert). */
+function uniqueBy<T>(rows: T[], key: (r: T) => string): T[] {
+  return [...new Map(rows.map((r) => [key(r), r])).values()];
+}
+
+const dateOnly = (v: string | undefined | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 const iso = (v: string | undefined | null) => {
   if (!v) return null;
@@ -219,4 +244,162 @@ export async function saveAsteroids(feed: AsteroidFeed) {
             excluded.diameter_min_m, excluded.diameter_max_m, excluded.velocity_kms,
             excluded.miss_km, excluded.miss_lunar, excluded.jpl_url)`
   );
+}
+
+/* ---------- Earth events (/world) ---------- */
+
+export async function saveWorldEvents(r: { quakes?: Quake[] | null; natural?: NaturalEvent[] | null; disasters?: Disaster[] | null }) {
+  const quakeCols = ['magnitude', 'place', 'occurred_at', 'lat', 'lon', 'depth_km', 'tsunami', 'pager_alert', 'url'];
+  const naturalCols = ['title', 'category', 'event_at', 'lat', 'lon', 'magnitude', 'url'];
+  const disasterCols = ['event_type', 'name', 'country', 'alert_level', 'severity', 'started_at', 'lat', 'lon', 'url'];
+  await Promise.all([
+    upsert(
+      uniqueBy(r.quakes ?? [], (q) => q.id).map((q) => ({
+        usgs_id: q.id,
+        magnitude: q.mag,
+        place: q.place,
+        occurred_at: iso(q.time),
+        lat: q.lat,
+        lon: q.lon,
+        depth_km: q.depthKm,
+        tsunami: q.tsunami,
+        pager_alert: q.alert,
+        url: q.url,
+      })),
+      'earthquakes',
+      {
+        usgs_id: 'text', magnitude: 'real', place: 'text', occurred_at: 'timestamptz', lat: 'double precision',
+        lon: 'double precision', depth_km: 'real', tsunami: 'boolean', pager_alert: 'text', url: 'text',
+      },
+      updateIfChanged('earthquakes', 'usgs_id', quakeCols)
+    ),
+    upsert(
+      uniqueBy(r.natural ?? [], (e) => e.id).map((e) => ({
+        eonet_id: e.id,
+        title: e.title,
+        category: e.category,
+        event_at: iso(e.date),
+        lat: e.lat,
+        lon: e.lon,
+        magnitude: e.magnitude,
+        url: e.url,
+      })),
+      'natural_events',
+      {
+        eonet_id: 'text', title: 'text', category: 'text', event_at: 'timestamptz', lat: 'double precision',
+        lon: 'double precision', magnitude: 'text', url: 'text',
+      },
+      updateIfChanged('natural_events', 'eonet_id', naturalCols)
+    ),
+    upsert(
+      uniqueBy(r.disasters ?? [], (d) => d.id).map((d) => ({
+        gdacs_id: d.id,
+        event_type: d.type,
+        name: d.name,
+        country: d.country,
+        alert_level: d.alert,
+        peak_alert: d.alert,
+        severity: d.severity || null,
+        started_at: iso(d.from),
+        lat: d.lat,
+        lon: d.lon,
+        url: d.url,
+      })),
+      'disaster_alerts',
+      {
+        gdacs_id: 'text', event_type: 'text', name: 'text', country: 'text', alert_level: 'text', peak_alert: 'text',
+        severity: 'text', started_at: 'timestamptz', lat: 'double precision', lon: 'double precision', url: 'text',
+      },
+      updateIfChanged(
+        'disaster_alerts',
+        'gdacs_id',
+        disasterCols,
+        `, peak_alert = case when array_position(array['Green','Orange','Red'], excluded.alert_level)
+             > array_position(array['Green','Orange','Red'], disaster_alerts.peak_alert)
+           then excluded.alert_level else disaster_alerts.peak_alert end`
+      )
+    ),
+  ]);
+}
+
+/* ---------- Outages and vulnerabilities (/outages) ---------- */
+
+const LEVELS = `array['unknown','operational','maintenance','minor','major','critical']`;
+
+export async function saveOutageIncidents(list: { providerId: string; incidents: Incident[] }[]) {
+  const rows = list.flatMap(({ providerId, incidents }) =>
+    incidents.map((i) => ({
+      provider_id: providerId,
+      incident_id: i.id,
+      title: i.title,
+      level: i.level,
+      peak_level: i.level,
+      status: i.status || null,
+      started_at: iso(i.startedAt),
+      source_updated_at: iso(i.updatedAt),
+      url: i.url,
+      detail: i.detail ?? null,
+    }))
+  );
+  await upsert(
+    uniqueBy(rows, (r) => `${r.provider_id}|${r.incident_id}`),
+    'outage_incidents',
+    {
+      provider_id: 'text', incident_id: 'text', title: 'text', level: 'text', peak_level: 'text', status: 'text',
+      started_at: 'timestamptz', source_updated_at: 'timestamptz', url: 'text', detail: 'text',
+    },
+    updateIfChanged(
+      'outage_incidents',
+      'provider_id, incident_id',
+      ['title', 'level', 'status', 'started_at', 'source_updated_at', 'url', 'detail'],
+      `, peak_level = case when array_position(${LEVELS}, excluded.level) > array_position(${LEVELS}, outage_incidents.peak_level)
+           then excluded.level else outage_incidents.peak_level end`
+    )
+  );
+}
+
+export async function saveKev(entries: KevEntry[]) {
+  const cols = ['vendor', 'product', 'name', 'description', 'date_added', 'due_date', 'ransomware'];
+  await upsert(
+    uniqueBy(entries, (e) => e.cveId).map((e) => ({
+      cve_id: e.cveId,
+      vendor: e.vendor,
+      product: e.product,
+      name: e.name,
+      description: e.description,
+      date_added: dateOnly(e.dateAdded),
+      due_date: dateOnly(e.dueDate),
+      ransomware: e.ransomware,
+    })),
+    'kev_vulnerabilities',
+    {
+      cve_id: 'text', vendor: 'text', product: 'text', name: 'text', description: 'text',
+      date_added: 'date', due_date: 'date', ransomware: 'boolean',
+    },
+    updateIfChanged('kev_vulnerabilities', 'cve_id', cols)
+  );
+}
+
+export async function saveInternetOutages(events: IodaEventRow[]) {
+  await upsert(
+    uniqueBy(events, (e) => `${e.countryCode}|${e.datasource}|${e.startedAt}`).map((e) => ({
+      country_code: e.countryCode,
+      datasource: e.datasource,
+      started_at: e.startedAt,
+      country_name: e.countryName,
+      score: e.score,
+      duration_minutes: e.durationMinutes,
+    })),
+    'internet_outages',
+    {
+      country_code: 'text', datasource: 'text', started_at: 'timestamptz', country_name: 'text',
+      score: 'double precision', duration_minutes: 'integer',
+    },
+    updateIfChanged('internet_outages', 'country_code, datasource, started_at', ['country_name', 'score', 'duration_minutes'])
+  );
+}
+
+/** What a visit to /outages saves: the open status-page incidents (the daily cron adds resolved ones, KEV and IODA). */
+export async function saveOutagesReport(report: OutagesReport) {
+  await saveOutageIncidents(report.providers.filter((p) => !p.error).map((p) => ({ providerId: p.id, incidents: p.incidents })));
 }

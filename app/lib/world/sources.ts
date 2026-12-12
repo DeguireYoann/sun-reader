@@ -39,8 +39,12 @@ export function parseUsgs(raw: unknown): Quake[] {
   return out.sort((a, b) => b.mag - a.mag);
 }
 
-export async function getQuakes(): Promise<Quake[]> {
-  const res = await fetchRaw('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson', { revalidate: 300 });
+/** `day` for the live page; the daily cron reads `week` so a missed run is caught up. */
+export async function getQuakes(window: 'day' | 'week' = 'day'): Promise<Quake[]> {
+  const res = await fetchRaw(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_${window}.geojson`, {
+    revalidate: 300,
+    timeoutMs: window === 'week' ? 15_000 : 8000,
+  });
   return parseUsgs(await res.json());
 }
 
@@ -93,8 +97,9 @@ export function parseEonet(raw: unknown): NaturalEvent[] {
   return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
 }
 
-export async function getNaturalEvents(): Promise<NaturalEvent[]> {
-  const res = await fetchRaw('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=300', {
+/** `open` for the live page; the cron reads `all` so events closed since the last run are kept too. */
+export async function getNaturalEvents(status: 'open' | 'all' = 'open'): Promise<NaturalEvent[]> {
+  const res = await fetchRaw(`https://eonet.gsfc.nasa.gov/api/v3/events?status=${status}&days=30&limit=300`, {
     revalidate: 1800,
     timeoutMs: 12_000,
   });

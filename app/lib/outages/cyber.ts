@@ -45,6 +45,28 @@ export function parseKev(raw: KevRaw, now = Date.now(), limit = 8): KevSummary {
   };
 }
 
+/** Every entry of the catalog, untruncated, for the database (cron only). */
+export function parseKevCatalog(raw: KevRaw): KevEntry[] {
+  return (raw.vulnerabilities ?? [])
+    .filter((v) => /^CVE-\d{4}-\d+$/.test(v.cveID ?? ''))
+    .map((v) => ({
+      cveId: v.cveID,
+      vendor: v.vendorProject ?? '',
+      product: v.product ?? '',
+      name: v.vulnerabilityName ?? v.cveID,
+      description: v.shortDescription ?? '',
+      dateAdded: v.dateAdded ?? '',
+      dueDate: v.dueDate ?? '',
+      ransomware: v.knownRansomwareCampaignUse === 'Known',
+    }));
+}
+
+/** Full catalog, not kept in the data cache (over its 2 MB limit). */
+export async function getKevCatalog(): Promise<KevEntry[]> {
+  const res = await fetchRaw(KEV_URL, { revalidate: 0, timeoutMs: 20_000 });
+  return parseKevCatalog((await res.json()) as KevRaw);
+}
+
 // The catalog is ~2.5 MB, over the 2 MB Next data-cache limit, so the small
 // parsed summary is kept in memory per serverless instance instead.
 const KEV_TTL_MS = 60 * 60 * 1000;
@@ -83,6 +105,48 @@ function countryName(code: string, fallback?: string): string {
   } catch {
     return fallback ?? code;
   }
+}
+
+/** One raw IODA event per country and signal, for the database (not merged per country). */
+export interface IodaEventRow {
+  countryCode: string;
+  countryName: string;
+  datasource: string;
+  score: number;
+  startedAt: string;
+  durationMinutes: number | null;
+}
+
+export function parseIodaEvents(raw: unknown): IodaEventRow[] {
+  const events: IodaEvent[] = Array.isArray((raw as { data?: unknown })?.data) ? (raw as { data: IodaEvent[] }).data : [];
+  const out = new Map<string, IodaEventRow>();
+  for (const e of events) {
+    const code = (e.entity?.code ?? e.location?.split('/')[1] ?? '').toUpperCase();
+    const startedAt = isoOrNull(e.start);
+    if (!/^[A-Z]{2}$/.test(code) || !startedAt) continue;
+    const datasource = e.datasource ?? 'unknown';
+    const row: IodaEventRow = {
+      countryCode: code,
+      countryName: countryName(code, e.entity?.name ?? e.location_name),
+      datasource,
+      score: typeof e.score === 'number' && Number.isFinite(e.score) ? e.score : 0,
+      startedAt,
+      durationMinutes: typeof e.duration === 'number' ? Math.round(e.duration / 60) : null,
+    };
+    const key = `${code}|${datasource}|${startedAt}`;
+    const prev = out.get(key);
+    if (!prev || row.score > prev.score) out.set(key, row);
+  }
+  return [...out.values()];
+}
+
+/** Last `hours` of IODA events, raw (cron: 48 h so consecutive runs overlap). */
+export async function getInternetOutageEvents(hours = 48): Promise<IodaEventRow[]> {
+  const until = Math.floor(Date.now() / 1000 / 600) * 600;
+  const from = until - hours * 3600;
+  const url = `https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=country&from=${from}&until=${until}&limit=2000`;
+  const res = await fetchRaw(url, { revalidate: 600, timeoutMs: 15_000 });
+  return parseIodaEvents(await res.json());
 }
 
 export function parseIoda(raw: unknown, limit = 12): InternetOutage[] {

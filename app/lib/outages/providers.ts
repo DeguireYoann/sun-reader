@@ -13,6 +13,8 @@ interface ProviderDef {
   category: ProviderCategory;
   pageUrl: string;
   load: () => Promise<Pick<ProviderStatus, 'level' | 'description' | 'incidents'>>;
+  /** Recent incidents, resolved ones included (for the database). Defaults to the open ones from load. */
+  history?: () => Promise<Incident[]>;
 }
 
 /* ---------- Atlassian Statuspage (and incident.io pages that mirror its API) ---------- */
@@ -75,6 +77,15 @@ function statuspage(base: string) {
       description: s.status?.description ?? 'Unknown',
       incidents: [...incidents, ...maintenance],
     };
+  };
+}
+
+/** incidents.json lists the 50 latest incidents, resolved ones included. */
+function statuspageHistory(base: string) {
+  return async () => {
+    const res = await fetchRaw(`${base}/api/v2/incidents.json`, { revalidate: REVALIDATE, timeoutMs: 10_000 });
+    const s = (await res.json()) as { incidents?: SpIncident[] };
+    return (s.incidents ?? []).map((i) => spIncident(i, spLevel(i.impact === 'none' ? 'minor' : i.impact)));
   };
 }
 
@@ -211,10 +222,10 @@ interface GcpIncident {
   affected_products?: { title?: string }[];
 }
 
-export function parseGcp(raw: unknown): Pick<ProviderStatus, 'level' | 'description' | 'incidents'> {
+function gcpIncidents(raw: unknown, keep: (i: GcpIncident) => boolean): Incident[] {
   const list = Array.isArray(raw) ? (raw as GcpIncident[]) : [];
-  const incidents: Incident[] = list
-    .filter((i) => !i.end)
+  return list
+    .filter(keep)
     .map((i) => {
       const products = (i.affected_products ?? []).map((p) => p.title).filter(Boolean).slice(0, 3).join(', ');
       const level: Level =
@@ -232,6 +243,10 @@ export function parseGcp(raw: unknown): Pick<ProviderStatus, 'level' | 'descript
           : undefined,
       };
     });
+}
+
+export function parseGcp(raw: unknown): Pick<ProviderStatus, 'level' | 'description' | 'incidents'> {
+  const incidents = gcpIncidents(raw, (i) => !i.end);
   return {
     level: worst(incidents.map((i) => i.level)),
     description: incidents.length ? `${incidents.length} ongoing incident${incidents.length > 1 ? 's' : ''}` : 'No ongoing incidents',
@@ -239,25 +254,36 @@ export function parseGcp(raw: unknown): Pick<ProviderStatus, 'level' | 'descript
   };
 }
 
+const GCP_INCIDENTS = 'https://status.cloud.google.com/incidents.json';
+
 async function gcp() {
   // incidents.json lists the full history (~1 MB); only unresolved ones are kept.
-  const res = await fetchRaw('https://status.cloud.google.com/incidents.json', { revalidate: REVALIDATE, timeoutMs: 10_000 });
+  const res = await fetchRaw(GCP_INCIDENTS, { revalidate: REVALIDATE, timeoutMs: 10_000 });
   return parseGcp(await res.json());
+}
+
+/** Incidents begun or still open in the last 14 days, resolved ones included. */
+async function gcpHistory() {
+  const res = await fetchRaw(GCP_INCIDENTS, { revalidate: REVALIDATE, timeoutMs: 10_000 });
+  const cutoff = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  return gcpIncidents(await res.json(), (i) => !i.end || (isoOrNull(i.begin) ?? '') >= cutoff);
 }
 
 /* ---------- Registry ---------- */
 
+const statuspageSource = (base: string) => ({ load: statuspage(base), history: statuspageHistory(base) });
+
 export const PROVIDERS: ProviderDef[] = [
   { id: 'aws', name: 'AWS', category: 'Cloud', pageUrl: 'https://health.aws.amazon.com/health/status', load: aws },
   { id: 'azure', name: 'Microsoft Azure', category: 'Cloud', pageUrl: 'https://azure.status.microsoft/en-us/status', load: azure },
-  { id: 'gcp', name: 'Google Cloud', category: 'Cloud', pageUrl: 'https://status.cloud.google.com/', load: gcp },
-  { id: 'cloudflare', name: 'Cloudflare', category: 'Cloud', pageUrl: 'https://www.cloudflarestatus.com', load: statuspage('https://www.cloudflarestatus.com') },
-  { id: 'github', name: 'GitHub', category: 'Dev & hosting', pageUrl: 'https://www.githubstatus.com', load: statuspage('https://www.githubstatus.com') },
-  { id: 'vercel', name: 'Vercel', category: 'Dev & hosting', pageUrl: 'https://www.vercel-status.com', load: statuspage('https://www.vercel-status.com') },
-  { id: 'openai', name: 'OpenAI', category: 'AI', pageUrl: 'https://status.openai.com', load: statuspage('https://status.openai.com') },
-  { id: 'anthropic', name: 'Anthropic', category: 'AI', pageUrl: 'https://status.claude.com', load: statuspage('https://status.claude.com') },
-  { id: 'discord', name: 'Discord', category: 'Communication', pageUrl: 'https://discordstatus.com', load: statuspage('https://discordstatus.com') },
-  { id: 'zoom', name: 'Zoom', category: 'Communication', pageUrl: 'https://status.zoom.us', load: statuspage('https://status.zoom.us') },
+  { id: 'gcp', name: 'Google Cloud', category: 'Cloud', pageUrl: 'https://status.cloud.google.com/', load: gcp, history: gcpHistory },
+  { id: 'cloudflare', name: 'Cloudflare', category: 'Cloud', pageUrl: 'https://www.cloudflarestatus.com', ...statuspageSource('https://www.cloudflarestatus.com') },
+  { id: 'github', name: 'GitHub', category: 'Dev & hosting', pageUrl: 'https://www.githubstatus.com', ...statuspageSource('https://www.githubstatus.com') },
+  { id: 'vercel', name: 'Vercel', category: 'Dev & hosting', pageUrl: 'https://www.vercel-status.com', ...statuspageSource('https://www.vercel-status.com') },
+  { id: 'openai', name: 'OpenAI', category: 'AI', pageUrl: 'https://status.openai.com', ...statuspageSource('https://status.openai.com') },
+  { id: 'anthropic', name: 'Anthropic', category: 'AI', pageUrl: 'https://status.claude.com', ...statuspageSource('https://status.claude.com') },
+  { id: 'discord', name: 'Discord', category: 'Communication', pageUrl: 'https://discordstatus.com', ...statuspageSource('https://discordstatus.com') },
+  { id: 'zoom', name: 'Zoom', category: 'Communication', pageUrl: 'https://status.zoom.us', ...statuspageSource('https://status.zoom.us') },
 ];
 
 export async function getProviders(): Promise<ProviderStatus[]> {
@@ -277,6 +303,19 @@ export async function getProviders(): Promise<ProviderStatus[]> {
           incidents: [],
           error: error instanceof Error ? error.message : String(error),
         };
+      }
+    })
+  );
+}
+
+/** Recent incidents of every provider, for the daily cron. A failing provider is reported, not thrown. */
+export async function getIncidentHistory(): Promise<{ providerId: string; incidents: Incident[]; error?: string }[]> {
+  return Promise.all(
+    PROVIDERS.map(async ({ id, load, history }) => {
+      try {
+        return { providerId: id, incidents: history ? await history() : (await load()).incidents };
+      } catch (error) {
+        return { providerId: id, incidents: [], error: error instanceof Error ? error.message : String(error) };
       }
     })
   );

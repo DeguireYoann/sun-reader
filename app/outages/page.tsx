@@ -5,6 +5,8 @@ import { LEVEL_RANK, type Incident, type ProviderCategory, type ProviderStatus }
 import SpacePageShell, { ErrorNote, StatCard } from '../components/space/SpacePageShell';
 import AutoRefresh from '../components/space/AutoRefresh';
 import { LEVEL_STYLE, timeAgo } from '../components/outages/level';
+import { persistAfterResponse } from '../lib/server/db/background';
+import { saveOutagesReport } from '../lib/server/db/persist';
 
 export const metadata: Metadata = {
   title: 'Outages · Sun Reader',
@@ -43,6 +45,7 @@ function ProviderCard({ p }: { p: ProviderStatus }) {
 
 export default async function OutagesPage() {
   const report = await getOutagesReport();
+  persistAfterResponse('outage incidents', () => saveOutagesReport(report));
   const now = new Date(report.updatedAt).getTime();
   const { providers, kev, internet } = report;
 

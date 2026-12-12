@@ -5,10 +5,17 @@ import {
   purgeOldSnapshots,
   recordSnapshot,
   saveAsteroids,
+  saveInternetOutages,
+  saveKev,
   saveNotifications,
+  saveOutageIncidents,
   saveSolarData,
   saveSpaceWeather,
+  saveWorldEvents,
 } from '../../../lib/server/db/persist';
+import { getDisasters, getNaturalEvents, getQuakes } from '../../../lib/world/sources';
+import { getIncidentHistory } from '../../../lib/outages/providers';
+import { getInternetOutageEvents, getKevCatalog } from '../../../lib/outages/cyber';
 import { fetchAllSolarData, fetchNotifications } from '../../../lib/server/nasa';
 import { getSpaceWeather } from '../../../lib/space/space-weather';
 import { getAsteroids } from '../../../lib/space/neo';
@@ -25,7 +32,7 @@ function authorized(request: NextRequest) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Daily: pulls every space-weather source and stores it, even when nobody visits the site. */
+/** Daily: pulls every space-weather, Earth-event and outage source and stores it, even when nobody visits the site. */
 export async function GET(request: NextRequest) {
   if (!authorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -56,6 +63,42 @@ export async function GET(request: NextRequest) {
       const feed = await getAsteroids(7);
       await Promise.all([saveAsteroids(feed), recordSnapshot('nasa-neows', feed)]);
       return feed.asteroids.length;
+    },
+    // Earth events: each source in its own step so one slow feed does not drop the others.
+    // Windows (USGS week, EONET 30 days incl. closed) overlap previous runs: no gap, no duplicate.
+    quakes: async () => {
+      const quakes = await getQuakes('week');
+      await saveWorldEvents({ quakes });
+      return quakes.length;
+    },
+    naturalEvents: async () => {
+      const natural = await getNaturalEvents('all');
+      await saveWorldEvents({ natural });
+      return natural.length;
+    },
+    disasters: async () => {
+      const disasters = await getDisasters();
+      await saveWorldEvents({ disasters });
+      return disasters.length;
+    },
+    // Status pages: the latest incidents, resolved ones included, so short outages between runs are kept.
+    outageIncidents: async () => {
+      const history = await getIncidentHistory();
+      await saveOutageIncidents(history);
+      const failed = history.filter((h) => h.error);
+      for (const f of failed) console.error(`[cron/ingest] outages ${f.providerId}:`, f.error);
+      if (failed.length === history.length) throw new Error('every status page failed');
+      return history.reduce((n, h) => n + h.incidents.length, 0);
+    },
+    kev: async () => {
+      const catalog = await getKevCatalog();
+      await saveKev(catalog);
+      return catalog.length;
+    },
+    internetOutages: async () => {
+      const events = await getInternetOutageEvents(48);
+      await saveInternetOutages(events);
+      return events.length;
     },
     purge: purgeOldSnapshots,
   };
