@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { ArrowLeft, CloudLightning, Orbit, Satellite } from 'lucide-react';
+import { ArrowLeft, CloudLightning, Globe2, Orbit, Satellite } from 'lucide-react';
 
 const TABS = [
   { href: '/space-weather', label: 'Space Weather', icon: CloudLightning },
   { href: '/iss', label: 'ISS Live', icon: Satellite },
   { href: '/asteroids', label: 'Asteroids', icon: Orbit },
+  { href: '/satellites', label: 'Satellite Map', icon: Globe2 },
 ] as const;
 
 export type SpaceTab = (typeof TABS)[number]['href'];

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sun Reader - Solar Activity Monitor",
-  description: "Real-time solar activity monitoring with NASA DONKI data. Track coronal mass ejections, solar flares, and geomagnetic storms.",
-  keywords: ["solar", "sun", "NASA", "CME", "solar flare", "geomagnetic storm", "space weather"],
+  title: "Sun Reader - Sun, Space & Earth Monitor",
+  description: "Real-time space data from free public APIs: solar activity (NASA DONKI), space weather and aurora (NOAA), live ISS, near-Earth asteroids and a live satellite map.",
+  keywords: ["solar", "sun", "NASA", "NOAA", "CME", "solar flare", "geomagnetic storm", "space weather", "aurora", "ISS", "asteroids", "satellites"],
 };
 
 export default function RootLayout({
