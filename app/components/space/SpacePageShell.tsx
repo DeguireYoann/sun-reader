@@ -1,14 +1,9 @@
-import Link from 'next/link';
-import { ArrowLeft, CloudLightning, Globe2, Orbit, Satellite } from 'lucide-react';
+import TopNav from '../TopNav';
 
-const TABS = [
-  { href: '/space-weather', label: 'Space Weather', icon: CloudLightning },
-  { href: '/iss', label: 'ISS Live', icon: Satellite },
-  { href: '/asteroids', label: 'Asteroids', icon: Orbit },
-  { href: '/satellites', label: 'Satellite Map', icon: Globe2 },
-] as const;
+export type SpaceTab = '/space-weather' | '/iss' | '/asteroids' | '/satellites';
 
-export type SpaceTab = (typeof TABS)[number]['href'];
+/** Pages about Earth's neighbourhood use the cool Orbite accent; the rest stay solar. */
+const ORBIT_TABS: readonly SpaceTab[] = ['/iss', '/satellites'];
 
 export default function SpacePageShell({
   active,
@@ -21,50 +16,16 @@ export default function SpacePageShell({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  const orbit = ORBIT_TABS.includes(active);
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="liquid-blob liquid-blob-1" />
-        <div className="liquid-blob liquid-blob-2" />
-        <div className="liquid-blob liquid-blob-3" />
-      </div>
-
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[var(--background)]/80 backdrop-blur-lg">
-        <div className="max-w-6xl mx-auto p-4 flex flex-wrap items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors flex items-center gap-2"
-          >
-            <ArrowLeft size={20} />
-            <span className="hidden sm:inline">Dashboard</span>
-          </Link>
-          <nav className="flex gap-1 overflow-x-auto" aria-label="Space sections">
-            {TABS.map(({ href, label, icon: Icon }) => {
-              const isActive = href === active;
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[var(--neon-pink)]/20 to-[var(--neon-violet)]/20 border border-[var(--neon-pink)]/30 text-white'
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon size={16} className={isActive ? 'text-[var(--neon-pink)]' : ''} />
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
-
-      <main className="relative z-10 max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">{title}</h1>
-          <p className="text-gray-400 mt-1">{subtitle}</p>
+      <TopNav />
+      <main className="mx-auto max-w-[1240px] space-y-6 px-4 py-10 sm:px-6">
+        <div className="max-w-[820px]">
+          <p className="text-[15px] font-semibold" style={{ color: orbit ? 'var(--orbit)' : 'var(--sun-yellow)' }}>
+            {subtitle}
+          </p>
+          <h1 className="mt-2 text-[clamp(32px,4.5vw,48px)] font-extrabold leading-[1.05]">{title}</h1>
         </div>
         {children}
       </main>
@@ -86,20 +47,20 @@ export function StatCard({
   color?: string;
 }) {
   return (
-    <div className="glass-card p-4">
-      <p className="text-xs uppercase tracking-wide text-gray-400">{label}</p>
-      <p className="mt-1 text-2xl font-bold" style={color ? { color } : undefined}>
+    <div className="rounded-[18px] bg-[var(--card)] p-5">
+      <p className="text-sm text-[var(--text-soft)]">{label}</p>
+      <p className="font-display mt-1 text-[32px] font-extrabold leading-tight" style={color ? { color } : undefined}>
         {value}
-        {unit && <span className="ml-1 text-sm font-normal text-gray-400">{unit}</span>}
+        {unit && <span className="ml-1 font-sans text-sm font-normal text-[var(--text-soft)]">{unit}</span>}
       </p>
-      {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+      {hint && <p className="mt-1 text-[13px] text-[var(--text-soft)]">{hint}</p>}
     </div>
   );
 }
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="glass-card p-4 border border-[var(--sun-orange)]/40 text-sm text-[var(--sun-orange)]">
+    <div role="status" className="rounded-[14px] border border-[#7a2a12] bg-[#3d1208] p-4 text-sm text-[#ff8a5c]">
       {children}
     </div>
   );

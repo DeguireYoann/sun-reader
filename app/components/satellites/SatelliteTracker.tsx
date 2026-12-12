@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { ArrowLeft, Satellite, Search, Loader2, AlertTriangle, Gauge } from 'lucide-react';
+import TopNav from '../TopNav';
+import { Search, Loader2, AlertTriangle, Gauge } from 'lucide-react';
 import {
   DEFAULT_GROUP,
   SATELLITE_GROUPS,
@@ -131,27 +131,26 @@ export default function SatelliteTracker() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] flex flex-col">
-      <header className="sticky top-0 z-40 p-4 flex flex-wrap items-center gap-4 border-b border-white/10 bg-[var(--background)]/80 backdrop-blur-lg">
-        <Link href="/" className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors flex items-center gap-2">
-          <ArrowLeft size={20} />
-          <span className="hidden sm:inline">Back to Dashboard</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <Satellite className="text-[var(--neon-blue)]" size={24} />
-          <h1 className="text-xl font-bold">Live Satellite Map</h1>
+      <TopNav />
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-6 pb-2 sm:px-6">
+        <div>
+          <p className="text-[15px] font-semibold text-[var(--orbit)]">Live satellite map · CelesTrak</p>
+          <h1 className="mt-1 text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.05]">
+            {satellites.length ? `${group.label}: ${satellites.length.toLocaleString('en-US')} in orbit right now` : 'Live satellite map'}
+          </h1>
         </div>
-        <div className="ml-auto text-xs text-gray-400 font-mono">{simLabel}</div>
-      </header>
+        <div className="text-xs text-[var(--text-muted)] font-mono">{simLabel}</div>
+      </div>
 
       {/* Group chips */}
-      <div className="px-4 py-3 flex gap-2 overflow-x-auto border-b border-white/10">
+      <div className="px-4 py-3 flex gap-2 overflow-x-auto border-b border-[var(--orbit-line)] sm:px-6">
         {SATELLITE_GROUPS.map((g) => (
           <button
             key={g.id}
             onClick={() => selectGroup(g.id)}
             title={g.description}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-sm border transition-colors ${
-              g.id === groupId ? 'bg-white/15 border-white/40 text-white' : 'border-white/10 text-gray-400 hover:text-white hover:bg-white/5'
+            className={`shrink-0 min-h-[44px] px-4 rounded-full text-sm border transition-colors ${
+              g.id === groupId ? 'bg-[var(--orbit)] border-[var(--orbit)] text-[#061620] font-semibold' : 'border-[var(--orbit-line)] text-[var(--foreground)] hover:border-[var(--orbit)]'
             }`}
           >
             <span className="inline-block w-2 h-2 rounded-full mr-2 align-middle" style={{ background: g.color }} />

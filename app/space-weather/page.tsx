@@ -39,8 +39,14 @@ export default async function SpaceWeatherPage() {
   return (
     <SpacePageShell
       active="/space-weather"
-      title="Space Weather"
-      subtitle="Geomagnetic activity, solar wind and aurora outlook. Data: NOAA Space Weather Prediction Center."
+      title={
+        kp === null || !level
+          ? 'Space weather right now'
+          : kp >= 5
+            ? `${level.label}: aurora possible down to ${auroraLatitude(kp)}° geomagnetic latitude`
+            : `${level.label} skies, Kp ${kp.toFixed(1)}`
+      }
+      subtitle="Space weather · NOAA Space Weather Prediction Center"
     >
       <AutoRefresh seconds={300} />
 

@@ -162,13 +162,13 @@ export async function getSpaceWeather(): Promise<SpaceWeather> {
 }
 
 export function kpLevel(kp: number): { label: string; color: string; g: string } {
-  if (kp >= 9) return { label: 'Extreme storm', color: 'var(--sun-red)', g: 'G5' };
-  if (kp >= 8) return { label: 'Severe storm', color: 'var(--sun-red)', g: 'G4' };
-  if (kp >= 7) return { label: 'Strong storm', color: 'var(--sun-orange)', g: 'G3' };
-  if (kp >= 6) return { label: 'Moderate storm', color: 'var(--sun-orange)', g: 'G2' };
-  if (kp >= 5) return { label: 'Minor storm', color: 'var(--sun-yellow)', g: 'G1' };
-  if (kp >= 4) return { label: 'Active', color: 'var(--neon-violet)', g: 'G0' };
-  return { label: 'Quiet', color: 'var(--neon-blue)', g: 'G0' };
+  if (kp >= 9) return { label: 'Extreme storm', color: 'var(--g5)', g: 'G5' };
+  if (kp >= 8) return { label: 'Severe storm', color: 'var(--g4)', g: 'G4' };
+  if (kp >= 7) return { label: 'Strong storm', color: 'var(--g3)', g: 'G3' };
+  if (kp >= 6) return { label: 'Moderate storm', color: 'var(--g2)', g: 'G2' };
+  if (kp >= 5) return { label: 'Minor storm', color: 'var(--g1)', g: 'G1' };
+  if (kp >= 4) return { label: 'Active', color: 'var(--foreground)', g: 'G0' };
+  return { label: 'Quiet', color: 'var(--text-soft)', g: 'G0' };
 }
 
 /** Rough lowest geomagnetic latitude where aurora may be seen overhead for a given Kp (NOAA rule of thumb). */

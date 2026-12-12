@@ -110,7 +110,7 @@ export default function Dashboard({ activeSection, onDataLoad, onEventSelect }: 
             <p className="text-gray-400 mb-4">{error}</p>
             <button
               onClick={loadData}
-              className="px-4 py-2 bg-gradient-to-r from-[var(--neon-pink)] to-[var(--neon-violet)] rounded-lg font-medium hover:opacity-90 transition-opacity"
+              className="btn-primary"
             >
               Retry
             </button>
@@ -185,28 +185,9 @@ export default function Dashboard({ activeSection, onDataLoad, onEventSelect }: 
       default: // dashboard
         return (
           <div className="space-y-8">
-            {/* Overview Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="glass-card p-6 text-center">
-                <Sun className="mx-auto mb-2 text-[var(--neon-pink)]" size={32} />
-                <div className="text-3xl font-bold">{sortedCME.length}</div>
-                <div className="text-sm text-gray-400">CME Events</div>
-              </div>
-              <div className="glass-card p-6 text-center">
-                <Flame className="mx-auto mb-2 text-[var(--sun-orange)]" size={32} />
-                <div className="text-3xl font-bold">{sortedFlares.length}</div>
-                <div className="text-sm text-gray-400">Solar Flares</div>
-              </div>
-              <div className="glass-card p-6 text-center">
-                <CloudLightning className="mx-auto mb-2 text-[var(--neon-violet)]" size={32} />
-                <div className="text-3xl font-bold">{sortedStorms.length}</div>
-                <div className="text-sm text-gray-400">Geo Storms</div>
-              </div>
-            </div>
-
             {/* Recent Events */}
             <div>
-              <h3 className="text-xl font-bold mb-4">Recent Events</h3>
+              <h3 className="font-display text-xl font-medium mb-4">Recent events</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {sortedCME.slice(0, 2).map((event) => (
                   <SolarDataCard key={event.activityID} type="cme" event={event} onClick={onEventSelect} />
@@ -225,18 +206,15 @@ export default function Dashboard({ activeSection, onDataLoad, onEventSelect }: 
   };
 
   return (
-    <div className="p-6">
+    <div className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold capitalize">
-          {activeSection === 'dashboard' ? 'Dashboard' : activeSection.replace('_', ' ')}
-        </h2>
+      <div className="flex items-center justify-end mb-6">
         <div className="flex items-center gap-4">
           {renderLastUpdated()}
           <button
             onClick={loadData}
             disabled={loading}
-            className="p-2 glass-card hover:bg-white/10 transition-colors disabled:opacity-50"
+            className="grid h-11 w-11 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--sun-orange)] transition-colors disabled:opacity-50"
             aria-label="Refresh data"
           >
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
