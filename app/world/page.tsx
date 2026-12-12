@@ -6,6 +6,8 @@ import SpacePageShell, { ErrorNote, StatCard } from '../components/space/SpacePa
 import AutoRefresh from '../components/space/AutoRefresh';
 import WorldMap, { toXY } from '../components/space/WorldMap';
 import { timeAgo } from '../components/outages/level';
+import { persistAfterResponse } from '../lib/server/db/background';
+import { saveWorldEvents } from '../lib/server/db/persist';
 
 export const metadata: Metadata = {
   title: 'World events · Sun Reader',
@@ -50,6 +52,7 @@ function Legend({ color, label, ring = false }: { color: string; label: string; 
 
 export default async function WorldPage() {
   const report = await getWorldReport();
+  persistAfterResponse('world events', () => saveWorldEvents(report));
   const now = new Date(report.updatedAt).getTime();
   const quakes = report.quakes ?? [];
   const natural = report.natural ?? [];

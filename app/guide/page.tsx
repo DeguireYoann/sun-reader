@@ -450,10 +450,13 @@ export default function GuidePage() {
             </table>
           </div>
           <Callout title="Building a history">
-            Sun Reader keeps a copy of the space weather readings (Kp, solar wind, NOAA scales), NASA DONKI events
-            (flares, CMEs, storms) and asteroid approaches in a database. A daily job at 06:00 UTC fills it even when
-            nobody visits, so future charts can compare today with past weeks. Raw API snapshots are kept 180 days.
-            ISS positions are not stored.
+            Sun Reader keeps a copy of what it reads in a database, so future charts can compare today with past weeks:
+            space weather (Kp, solar wind, NOAA scales), NASA DONKI events (flares, CMEs, storms), asteroid approaches,
+            Earth events (USGS earthquakes, GDACS alerts, NASA EONET volcanoes, wildfires, floods and storms), cloud
+            incidents from the status pages, the full CISA list of exploited vulnerabilities and IODA internet outages.
+            A daily job at 06:00 UTC fills it even when nobody visits; it reads overlapping windows (a week of
+            earthquakes, the latest resolved incidents) so a missed day leaves no gap, and each event is stored once.
+            Raw API snapshots are kept 180 days. ISS positions and news headlines are not stored.
           </Callout>
           <p className="flex items-center gap-2 text-[14px] text-[var(--text-muted)]">
             <Activity size={16} aria-hidden="true" /> If a source is down, its page says so and shows what it could load.
