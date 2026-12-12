@@ -5,7 +5,7 @@ import { X, Bell, Sun, Flame, CloudLightning, Zap, Radio, AlertCircle } from 'lu
 import { NASANotification } from '../types/nasa';
 import { formatEventDate, getNotificationTypeColor, parseNotificationSummary } from '../lib/nasa-api';
 import { fetchNotificationsFromAPI } from '../lib/client-api';
-import { useDismissedNotifications } from '../hooks/useDismissedNotifications';
+import { filterUnseen, markSeen } from '../lib/seen-notifications';
 
 interface Toast {
   id: string;
@@ -25,44 +25,44 @@ const typeIcons: Record<string, React.ReactNode> = {
 export default function ToastContainer() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [loading, setLoading] = useState(true);
-  const { dismiss, dismissAll, filterDismissed } = useDismissedNotifications();
 
+  // Fetch once per visit. Toasts only appear for notifications the user hasn't seen yet,
+  // and they count as seen as soon as they're shown: no need to close them every visit.
   useEffect(() => {
+    let cancelled = false;
     const loadNotifications = async () => {
-      setLoading(true);
       try {
         const notifications = await fetchNotificationsFromAPI(10, 'all');
+        if (cancelled) return;
 
-        // Filter out previously dismissed notifications
-        const filteredNotifications = filterDismissed(notifications);
+        const unseen = filterUnseen(notifications).sort(
+          (a, b) => new Date(b.messageIssueTime).getTime() - new Date(a.messageIssueTime).getTime()
+        );
+        const shown = unseen.slice(0, 3); // Limit to 3 most recent
 
-        // Create toasts from notifications (most recent first)
-        const newToasts: Toast[] = filteredNotifications
-          .sort((a, b) =>
-            new Date(b.messageIssueTime).getTime() - new Date(a.messageIssueTime).getTime()
-          )
-          .slice(0, 3) // Limit to 3 most recent
-          .map((notification) => ({
-            id: notification.messageID,
-            notification,
-            visible: true,
-          }));
+        // Everything fetched this visit is now "seen", including the unseen ones we didn't toast
+        // (they stay available in the Notifications section).
+        markSeen(notifications);
 
-        setToasts(newToasts);
+        setToasts(shown.map((notification) => ({
+          id: notification.messageID,
+          notification,
+          visible: true,
+        })));
       } catch (error) {
         console.error('Failed to load notifications:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadNotifications();
-  }, [filterDismissed]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const dismissToast = (id: string) => {
-    // Persist to localStorage
-    dismiss(id);
-
     setToasts((prev) =>
       prev.map((toast) =>
         toast.id === id ? { ...toast, visible: false } : toast
@@ -76,10 +76,6 @@ export default function ToastContainer() {
   };
 
   const dismissAllToasts = () => {
-    // Persist all visible toast IDs to localStorage
-    const visibleIds = toasts.filter((t) => t.visible).map((t) => t.id);
-    dismissAll(visibleIds);
-
     setToasts((prev) => prev.map((toast) => ({ ...toast, visible: false })));
     setTimeout(() => {
       setToasts([]);
