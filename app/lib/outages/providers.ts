@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { safeUrl } from '../safe-url';
 import { fetchRaw, htmlToText, isoOrNull, truncate } from './fetch';
 import { worst, type Incident, type Level, type ProviderCategory, type ProviderStatus } from './types';
 
@@ -56,7 +57,7 @@ function spIncident(i: SpIncident, level: Level): Incident {
     status: i.status ? i.status.replace(/_/g, ' ') : '',
     startedAt: isoOrNull(i.started_at ?? i.created_at),
     updatedAt: isoOrNull(i.updated_at),
-    url: i.shortlink ?? null,
+    url: safeUrl(i.shortlink),
     detail: body ? truncate(htmlToText(body)) : undefined,
   };
 }
@@ -173,7 +174,7 @@ export function parseAzure(xml: string): Pick<ProviderStatus, 'level' | 'descrip
       status: 'Active',
       startedAt: isoOrNull(tag(item, 'pubDate')),
       updatedAt: isoOrNull(tag(item, 'pubDate')),
-      url: tag(item, 'link') ?? 'https://azure.status.microsoft/en-us/status',
+      url: safeUrl(tag(item, 'link')) ?? 'https://azure.status.microsoft/en-us/status',
       detail: (() => {
         const d = tag(item, 'description');
         return d ? truncate(d) : undefined;
@@ -225,7 +226,7 @@ export function parseGcp(raw: unknown): Pick<ProviderStatus, 'level' | 'descript
         status: (i.status_impact ?? i.most_recent_update?.status ?? '').replace(/_/g, ' ').toLowerCase(),
         startedAt: isoOrNull(i.begin),
         updatedAt: isoOrNull(i.modified),
-        url: i.uri ? new URL(i.uri, 'https://status.cloud.google.com/').toString() : 'https://status.cloud.google.com/',
+        url: safeUrl(i.uri, 'https://status.cloud.google.com/') ?? 'https://status.cloud.google.com/',
         detail: i.most_recent_update?.text
           ? truncate(htmlToText(i.most_recent_update.text).replace(/\*\*|__|^#+\s*/gm, ''))
           : undefined,

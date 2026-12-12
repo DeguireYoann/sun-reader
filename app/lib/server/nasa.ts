@@ -8,6 +8,7 @@ import {
   NASANotification,
   NotificationType,
 } from '../../types/nasa';
+import { safeUrl } from '../safe-url';
 
 // Server-only: never expose this key with a NEXT_PUBLIC_ prefix.
 const NASA_API_KEY = process.env.NASA_API || 'DEMO_KEY';
@@ -82,5 +83,8 @@ export function fetchNotifications(
   days = 10,
   type: NotificationType = 'all'
 ): Promise<NASANotification[]> {
-  return fetchDonki<NASANotification>('notifications', { ...getDateRange(days), type });
+  return fetchDonki<NASANotification>('notifications', { ...getDateRange(days), type }).then((list) =>
+    // Links end up in an href: keep only http(s) URLs.
+    list.map((n) => ({ ...n, messageURL: safeUrl(n.messageURL) ?? '' }))
+  );
 }
