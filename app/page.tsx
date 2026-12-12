@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import Sidebar from './components/Sidebar';
-import Clock from './components/Clock';
+import TopNav from './components/TopNav';
 import HeroBanner from './components/HeroBanner';
 import Dashboard from './components/Dashboard';
 import ToastContainer from './components/ToastContainer';
@@ -11,8 +10,16 @@ import { SolarData, CMEEvent, SolarFlare, GeomagneticStorm } from './types/nasa'
 
 type EventType = 'cme' | 'flare' | 'storm';
 
+const SECTIONS = [
+  { id: 'dashboard', label: 'Overview' },
+  { id: 'cme', label: 'CMEs' },
+  { id: 'flares', label: 'Flares' },
+  { id: 'storms', label: 'Storms' },
+  { id: 'notifications', label: 'Notifications' },
+] as const;
+
 export default function Home() {
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const [activeSection, setActiveSection] = useState<string>('dashboard');
   const [eventCount, setEventCount] = useState<{
     cme: number;
     flares: number;
@@ -44,25 +51,34 @@ export default function Home() {
       {/* Toast Notifications */}
       <ToastContainer />
 
-      {/* Sidebar */}
-      <Sidebar activeSection={activeSection} onSectionChange={setActiveSection} />
+      <TopNav />
 
-      {/* Main Content */}
-      <main className="md:ml-64">
-        {/* Top Bar with Clock */}
-        <header className="fixed top-0 right-0 left-0 md:left-64 z-30 p-4 flex justify-end">
-          <Clock />
-        </header>
+      <main>
+        {activeSection === 'dashboard' && <HeroBanner eventCount={eventCount} />}
 
-        {/* Hero Banner - Only on Dashboard */}
-        {activeSection === 'dashboard' && (
-          <HeroBanner eventCount={eventCount} />
-        )}
+        <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-6">
+          <div role="tablist" aria-label="Solar data" className="flex flex-wrap gap-2">
+            {SECTIONS.map((s) => {
+              const active = s.id === activeSection;
+              return (
+                <button
+                  key={s.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveSection(s.id)}
+                  className={`min-h-[44px] rounded-full px-5 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'bg-[var(--sun-orange)] text-[#1a0703]'
+                      : 'border border-[var(--line)] text-[var(--foreground)] hover:border-[var(--sun-orange)]'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        {/* Spacer for non-dashboard sections */}
-        {activeSection !== 'dashboard' && <div className="h-20" />}
-
-        {/* Dashboard Content */}
         <Dashboard activeSection={activeSection} onDataLoad={handleDataLoad} onEventSelect={handleEventSelect} />
       </main>
 

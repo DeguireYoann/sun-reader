@@ -1,32 +1,16 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowLeft, Sun, Flame, CloudLightning, Zap, Radio, Satellite, Globe, BookOpen } from 'lucide-react';
+import TopNav from '../components/TopNav';
+import { Sun, Flame, CloudLightning, Zap, Radio, Satellite, Globe } from 'lucide-react';
 
 export default function GuidePage() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      {/* Background Blobs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="liquid-blob liquid-blob-1" />
-        <div className="liquid-blob liquid-blob-2" />
-        <div className="liquid-blob liquid-blob-3" />
+      <TopNav />
+      <div className="mx-auto max-w-[1240px] px-4 pt-10 sm:px-6">
+        <p className="text-[15px] font-semibold text-[var(--sun-yellow)]">Learn</p>
+        <h1 className="mt-2 text-[clamp(32px,4.5vw,48px)] font-extrabold leading-[1.05]">Solar events, explained</h1>
       </div>
-
-      {/* Header */}
-      <header className="sticky top-0 z-40 p-4 flex items-center gap-4 border-b border-white/10 bg-[var(--background)]/80 backdrop-blur-lg">
-        <Link
-          href="/"
-          className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors flex items-center gap-2"
-        >
-          <ArrowLeft size={20} />
-          <span className="hidden sm:inline">Back to Dashboard</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <BookOpen className="text-[var(--neon-pink)]" size={24} />
-          <h1 className="text-xl font-bold">Solar Events Guide</h1>
-        </div>
-      </header>
 
       {/* Content */}
       <main className="relative z-10 max-w-4xl mx-auto p-6 space-y-12">

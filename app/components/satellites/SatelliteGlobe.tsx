@@ -28,7 +28,7 @@ function Earth() {
       <mesh scale={1.04}>
         <sphereGeometry args={[1, 64, 64]} />
         <meshBasicMaterial
-          color="#4c7cdc"
+          color="#7cc4e8"
           transparent
           opacity={0.12}
           side={THREE.BackSide}
@@ -37,6 +37,34 @@ function Earth() {
         />
       </mesh>
     </group>
+  );
+}
+
+/** Selected satellite: a solid core plus a halo that pulses like an LED. */
+function PulseMarker() {
+  const halo = useRef<THREE.Mesh>(null);
+  const reduce = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
+  useFrame(({ clock }) => {
+    const m = halo.current;
+    if (!m) return;
+    const p = reduce ? 0.4 : (clock.getElapsedTime() % 1.6) / 1.6;
+    m.scale.setScalar(1 + p * 2.2);
+    (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - p);
+  });
+  return (
+    <>
+      <mesh>
+        <sphereGeometry args={[0.022, 16, 16]} />
+        <meshBasicMaterial color="#7cc4e8" />
+      </mesh>
+      <mesh ref={halo}>
+        <sphereGeometry args={[0.03, 16, 16]} />
+        <meshBasicMaterial color="#7cc4e8" transparent opacity={0.6} depthWrite={false} />
+      </mesh>
+    </>
   );
 }
 
@@ -137,12 +165,9 @@ function SatellitePoints({ satellites, color, getSimDate, selectedIndex, onSelec
 
       {selected && (
         <group ref={markerRef}>
-          <mesh>
-            <sphereGeometry args={[0.025, 16, 16]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
+          <PulseMarker />
           <Html distanceFactor={4} style={{ pointerEvents: 'none' }}>
-            <div className="ml-3 -mt-3 whitespace-nowrap rounded-md bg-black/70 px-2 py-0.5 text-xs text-white border border-white/20">
+            <div className="ml-3 -mt-3 whitespace-nowrap rounded-[10px] bg-[#061620] px-2.5 py-1 text-xs text-[#7cc4e8] border border-[#1d3442]">
               {selected.omm.OBJECT_NAME}
             </div>
           </Html>
@@ -162,7 +187,7 @@ export default function SatelliteGlobe(props: GlobeProps) {
       }}
       onPointerMissed={() => props.onSelect(null)}
     >
-      <color attach="background" args={['#05050f']} />
+      <color attach="background" args={['#060b10']} />
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 3, 5]} intensity={1.6} />
       <Stars radius={80} depth={40} count={3000} factor={3} fade />

@@ -51,8 +51,14 @@ export default async function AsteroidsPage({ searchParams }: { searchParams: Pr
   return (
     <SpacePageShell
       active="/asteroids"
-      title="Near-Earth Asteroids"
-      subtitle="Close approaches to Earth, from NASA's Near Earth Object Web Service (NeoWs)."
+      title={
+        !feed
+          ? 'Near-Earth asteroids'
+          : `${list.length} asteroid${list.length === 1 ? '' : 's'} fly by Earth ${days === 1 ? 'today' : `in the next ${days} days`}${
+              closest[0] && closest[0].missLunar < 1 ? ', one closer than the Moon' : ''
+            }`
+      }
+      subtitle="Near-Earth asteroids · NASA NeoWs"
     >
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Time range">
         {RANGES.map((d) => (
@@ -60,8 +66,8 @@ export default async function AsteroidsPage({ searchParams }: { searchParams: Pr
             key={d}
             href={`/asteroids?days=${d}`}
             aria-current={d === days ? 'true' : undefined}
-            className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-              d === days ? 'bg-[var(--neon-violet)]/30 border border-[var(--neon-violet)]/50 text-white' : 'bg-white/5 text-gray-400 hover:text-white'
+            className={`inline-flex min-h-[44px] items-center px-5 rounded-full text-sm transition-colors ${
+              d === days ? 'bg-[var(--sun-orange)] text-[#1a0703] font-semibold' : 'border border-[var(--line)] text-[var(--foreground)] hover:border-[var(--sun-orange)]'
             }`}
           >
             {d === 1 ? 'Today' : `Next ${d} days`}

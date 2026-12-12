@@ -4,14 +4,14 @@ import { WORLD_LAND_PATH } from '../../lib/geo/world-land';
 export default function WorldMap({ children, label }: { children?: React.ReactNode; label: string }) {
   return (
     <svg viewBox="0 0 360 180" className="w-full h-auto block" role="img" aria-label={label}>
-      <rect width="360" height="180" fill="#0b1630" />
+      <rect width="360" height="180" fill="#0f1a22" />
       {[-60, -30, 0, 30, 60].map((lat) => (
         <line key={'lat' + lat} x1="0" x2="360" y1={90 - lat} y2={90 - lat} stroke="white" strokeOpacity={lat === 0 ? 0.18 : 0.07} strokeWidth="0.3" />
       ))}
       {[-120, -60, 0, 60, 120].map((lon) => (
         <line key={'lon' + lon} y1="0" y2="180" x1={lon + 180} x2={lon + 180} stroke="white" strokeOpacity="0.07" strokeWidth="0.3" />
       ))}
-      <path d={WORLD_LAND_PATH} fill="#1e3a5f" stroke="#4c7cdc" strokeOpacity="0.5" strokeWidth="0.2" />
+      <path d={WORLD_LAND_PATH} fill="#1d3442" stroke="#2d5168" strokeOpacity="1" strokeWidth="0.2" />
       {children}
     </svg>
   );

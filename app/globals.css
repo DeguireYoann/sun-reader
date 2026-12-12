@@ -1,30 +1,56 @@
 @import "tailwindcss";
 
+/* Éruption design system (see the redesign canvas) */
 :root {
-  --background: #0a0a1a;
-  --foreground: #ededed;
+  --background: #140806; /* Braise */
+  --foreground: #f6e9dc; /* Sable */
+  --panel: #1c0b07;
+  --card: #2a110a;
+  --line: #4a2014;
+  --text-soft: #d9b49a;
+  --text-muted: #a8826a;
 
-  /* Sun Reader Color Palette */
-  --sun-orange: #ff6b35;
-  --sun-yellow: #ffc107;
-  --sun-red: #ff4444;
-  --neon-pink: #ff6b9d;
-  --neon-violet: #c44cdc;
-  --neon-blue: #4c7cdc;
-  --deep-blue: #1e3a5f;
-  --dark-purple: #1a1a2e;
+  --sun-orange: #ff6a1a; /* Photosphère */
+  --sun-yellow: #ffb020; /* Couronne */
+  --sun-red: #e8452c;
+  --orbit: #7cc4e8; /* Orbite: ISS, satellites, Earth */
+  --orbit-panel: #0f1a22;
+  --orbit-line: #1d3442;
 
-  /* Gradient Colors */
-  --gradient-start: #ff6b9d;
-  --gradient-mid: #c44cdc;
-  --gradient-end: #4c7cdc;
+  /* Storm scale G0 → G5 */
+  --g0: #5c4436;
+  --g1: #ffd166;
+  --g2: #ffb020;
+  --g3: #ff6a1a;
+  --g4: #e8452c;
+  --g5: #ff2d55;
+
+  /* Legacy names, remapped so older components follow the new palette */
+  --neon-pink: var(--sun-orange);
+  --neon-violet: var(--sun-yellow);
+  --neon-blue: var(--orbit);
+  --deep-blue: var(--orbit-panel);
+  --dark-purple: var(--panel);
+  --gradient-start: var(--sun-orange);
+  --gradient-mid: var(--sun-yellow);
+  --gradient-end: var(--sun-orange);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-unbounded);
   --font-mono: var(--font-geist-mono);
+
+  /* Warm the neutral greys used across the app */
+  --color-gray-300: #e7cdb8;
+  --color-gray-400: #d9b49a;
+  --color-gray-500: #a8826a;
+  --color-gray-600: #6b4a3a;
+  --color-gray-700: #4a2014;
+  --color-gray-800: #2a110a;
+  --color-gray-900: #1c0b07;
 }
 
 * {
@@ -34,202 +60,193 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
   overflow-x: hidden;
 }
 
-/* Liquid Gradient Background Animation */
-.liquid-gradient {
-  background: linear-gradient(
-    135deg,
-    var(--neon-pink) 0%,
-    var(--neon-violet) 25%,
-    var(--neon-blue) 50%,
-    var(--deep-blue) 75%,
-    var(--dark-purple) 100%
-  );
-  background-size: 400% 400%;
-  animation: gradient-flow 15s ease infinite;
+h1,
+h2,
+.font-display {
+  font-family: var(--font-unbounded), var(--font-inter), Arial, sans-serif;
+  letter-spacing: 0;
 }
 
-@keyframes gradient-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+:focus-visible {
+  outline: 3px solid var(--sun-yellow);
+  outline-offset: 2px;
 }
 
-/* Liquid Blob Animation */
+/* The old animated blobs are retired */
 .liquid-blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.6;
-  animation: blob-float 20s ease-in-out infinite;
+  display: none;
 }
 
-.liquid-blob-1 {
-  width: 600px;
-  height: 600px;
-  background: linear-gradient(135deg, var(--neon-pink), var(--neon-violet));
-  top: -200px;
-  right: -100px;
-  animation-delay: 0s;
-}
-
-.liquid-blob-2 {
-  width: 500px;
-  height: 500px;
-  background: linear-gradient(135deg, var(--neon-violet), var(--neon-blue));
-  bottom: -150px;
-  left: -100px;
-  animation-delay: -5s;
-}
-
-.liquid-blob-3 {
-  width: 400px;
-  height: 400px;
-  background: linear-gradient(135deg, var(--neon-blue), var(--deep-blue));
-  top: 50%;
-  left: 30%;
-  animation-delay: -10s;
-}
-
-@keyframes blob-float {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  25% {
-    transform: translate(50px, -50px) scale(1.1);
-  }
-  50% {
-    transform: translate(-30px, 30px) scale(0.9);
-  }
-  75% {
-    transform: translate(-50px, -30px) scale(1.05);
-  }
-}
-
-/* Glass Card Effect */
+/* Cards: flat warm panels, depth comes from the three background levels */
 .glass-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 .glass-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: #6b3420;
 }
 
-/* Sidebar Styles */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.panel-orbit {
+  background: var(--orbit-panel);
+  border: 1px solid var(--orbit-line);
+  border-radius: 18px;
+}
+
 .sidebar {
-  background: rgba(10, 10, 26, 0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
 }
 
-/* Glow Effects */
-.glow-pink {
-  box-shadow: 0 0 20px rgba(255, 107, 157, 0.5);
+/* Pill buttons */
+.btn-primary,
+.btn-secondary,
+.btn-orbit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: opacity 150ms, border-color 150ms;
 }
 
+.btn-primary {
+  background: var(--sun-orange);
+  color: #1a0703;
+}
+
+.btn-orbit {
+  background: var(--orbit);
+  color: #061620;
+}
+
+.btn-primary:hover,
+.btn-orbit:hover {
+  opacity: 0.9;
+}
+
+.btn-secondary {
+  border: 1px solid #6b3420;
+  color: var(--foreground);
+}
+
+.btn-secondary:hover {
+  border-color: var(--sun-orange);
+}
+
+/* Glow effects, toned down to the warm palette */
+.glow-pink,
 .glow-violet {
-  box-shadow: 0 0 20px rgba(196, 76, 220, 0.5);
+  box-shadow: 0 0 20px rgba(255, 106, 26, 0.35);
 }
 
 .glow-blue {
-  box-shadow: 0 0 20px rgba(76, 124, 220, 0.5);
+  box-shadow: 0 0 20px rgba(124, 196, 232, 0.35);
 }
 
 .glow-sun {
-  box-shadow: 0 0 60px rgba(255, 107, 53, 0.6),
-              0 0 100px rgba(255, 193, 7, 0.4),
-              0 0 140px rgba(255, 68, 68, 0.3);
+  box-shadow: 0 0 60px rgba(255, 106, 26, 0.5), 0 0 120px rgba(255, 176, 32, 0.3);
 }
 
-/* Text Glow */
 .text-glow {
-  text-shadow: 0 0 10px currentColor,
-               0 0 20px currentColor,
-               0 0 30px currentColor;
+  text-shadow: 0 0 12px currentColor;
 }
 
-/* Scrollbar Styling */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--panel);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, var(--neon-pink), var(--neon-violet));
+  background: var(--line);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, var(--neon-violet), var(--neon-blue));
+  background: #6b3420;
 }
 
-/* Status Indicators */
+/* Status indicators */
 .status-active {
-  background: linear-gradient(135deg, #4ade80, #22c55e);
+  background: var(--orbit);
 }
 
 .status-warning {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background: var(--sun-yellow);
 }
 
 .status-danger {
-  background: linear-gradient(135deg, #f87171, #ef4444);
+  background: var(--sun-red);
 }
 
-/* Responsive Utilities */
-@media (max-width: 768px) {
-  .liquid-blob {
-    filter: blur(60px);
-    opacity: 0.4;
+/* Solar waves around the hero Sun */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
   }
-
-  .liquid-blob-1 {
-    width: 300px;
-    height: 300px;
-  }
-
-  .liquid-blob-2 {
-    width: 250px;
-    height: 250px;
-  }
-
-  .liquid-blob-3 {
-    width: 200px;
-    height: 200px;
+  50% {
+    transform: scale(1.03);
   }
 }
 
-/* Event Detail Drawer */
+.solar-waves {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 6s ease-in-out infinite;
+}
+
+/* Live marker that pulses like an LED */
+@keyframes led-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.led-pulse {
+  animation: led-pulse 1.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solar-waves,
+  .led-pulse {
+    animation: none;
+  }
+}
+
+/* Event detail drawer */
 .drawer-backdrop {
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(10, 4, 3, 0.7);
   animation: fade-in 200ms ease-out;
 }
 
 .drawer-panel {
-  background: rgba(10, 10, 26, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
   animation: slide-in 300ms ease-out;
 }
 

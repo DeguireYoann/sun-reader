@@ -96,31 +96,31 @@ export default function IssTracker() {
         />
       </section>
 
-      <section className="glass-card p-2 sm:p-4">
+      <section className="panel-orbit p-2 sm:p-4">
         <div className="rounded-xl overflow-hidden">
           <WorldMap label="World map showing the current ISS position and ground track">
-            <polygon points={night} fill="black" fillOpacity="0.4" />
+            <polygon points={night} fill="#061017" fillOpacity="0.55" />
             {past.length > 1 && (
-              <path d={pathAcrossAntimeridian(past)} fill="none" stroke="var(--neon-pink)" strokeWidth="0.7" strokeOpacity="0.9" />
+              <path d={pathAcrossAntimeridian(past)} fill="none" stroke="var(--orbit)" strokeWidth="0.8" strokeOpacity="1" />
             )}
             {future.length > 1 && (
-              <path d={pathAcrossAntimeridian(future)} fill="none" stroke="var(--neon-blue)" strokeWidth="0.6" strokeDasharray="2 1.5" />
+              <path d={pathAcrossAntimeridian(future)} fill="none" stroke="var(--orbit)" strokeOpacity="0.7" strokeWidth="0.6" strokeDasharray="0.5 2" strokeLinecap="round" />
             )}
             {trail.length > 1 && (
               <path d={pathAcrossAntimeridian(trail)} fill="none" stroke="white" strokeWidth="0.9" />
             )}
             {marker && (
               <g transform={`translate(${marker.x} ${marker.y})`}>
-                <circle r="6" fill="var(--neon-pink)" fillOpacity="0.2">
+                <circle r="6" fill="var(--orbit)" fillOpacity="0.2">
                   <animate attributeName="r" values="3;7;3" dur="2s" repeatCount="indefinite" />
                 </circle>
-                <circle r="2" fill="white" stroke="var(--neon-pink)" strokeWidth="0.8" />
+                <circle r="2" fill="var(--orbit)" stroke="#061620" strokeWidth="0.6" />
               </g>
             )}
           </WorldMap>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 px-1 text-xs text-gray-400">
-          <span className="flex items-center gap-1"><span className="inline-block w-4 h-0.5 bg-[var(--neon-pink)]" /> last 45 min</span>
+          <span className="flex items-center gap-1"><span className="inline-block w-4 h-0.5 bg-[var(--orbit)]" /> last 45 min</span>
           <span className="flex items-center gap-1"><span className="inline-block w-4 border-t border-dashed border-[var(--neon-blue)]" /> next 90 min</span>
           <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-sm bg-black/60 border border-white/20" /> night side</span>
           <span className="ml-auto flex items-center gap-1">

@@ -30,14 +30,14 @@ export default function KpChart({ history, forecast }: { history: KpPoint[]; for
       </defs>
       {[0, 3, 5, 7, 9].map((k) => (
         <g key={k}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(k)} y2={y(k)} stroke="white" strokeOpacity={k === 5 ? 0.35 : 0.1} strokeDasharray={k === 5 ? '4 4' : undefined} />
-          <text x={pad.l - 6} y={y(k) + 4} textAnchor="end" fontSize="10" fill="#9ca3af">{k}</text>
+          <line x1={pad.l} x2={W - pad.r} y1={y(k)} y2={y(k)} stroke={k === 5 ? "#ff8a5c" : "#4a2014"} strokeOpacity={k === 5 ? 0.9 : 1} strokeDasharray={k === 5 ? '4 4' : undefined} />
+          <text x={pad.l - 6} y={y(k) + 4} textAnchor="end" fontSize="10" fill="#a8826a">{k}</text>
         </g>
       ))}
       {firstForecast > 0 && (
         <>
           <line x1={pad.l + firstForecast * bw} x2={pad.l + firstForecast * bw} y1={pad.t} y2={H - pad.b} stroke="white" strokeOpacity="0.4" />
-          <text x={pad.l + firstForecast * bw + 4} y={pad.t + 10} fontSize="10" fill="#9ca3af">forecast →</text>
+          <text x={pad.l + firstForecast * bw + 4} y={pad.t + 10} fontSize="10" fill="#a8826a">forecast →</text>
         </>
       )}
       {points.map((p, i) => {
@@ -56,7 +56,7 @@ export default function KpChart({ history, forecast }: { history: KpPoint[]; for
         .map((p, i) => ({ p, i }))
         .filter(({ p }) => new Date(p.time).getUTCHours() === 0)
         .map(({ p, i }) => (
-          <text key={'d' + p.time} x={pad.l + i * bw} y={H - 6} fontSize="10" fill="#9ca3af">
+          <text key={'d' + p.time} x={pad.l + i * bw} y={H - 6} fontSize="10" fill="#a8826a">
             {new Date(p.time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
           </text>
         ))}
