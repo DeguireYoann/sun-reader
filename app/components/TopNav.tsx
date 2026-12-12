@@ -10,6 +10,7 @@ const LINKS = [
   { href: '/iss', label: 'ISS' },
   { href: '/asteroids', label: 'Asteroids' },
   { href: '/satellites', label: 'Satellites' },
+  { href: '/world', label: 'World' },
   { href: '/outages', label: 'Outages' },
   { href: '/guide', label: 'Learn' },
 ] as const;
