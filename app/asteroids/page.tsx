@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { getAsteroids, type AsteroidFeed } from '../lib/space/neo';
+import { persistAfterResponse } from '../lib/server/db/background';
+import { saveAsteroids } from '../lib/server/db/persist';
 import { parseIntParam } from '../lib/space/http';
 import SpacePageShell, { ErrorNote, StatCard } from '../components/space/SpacePageShell';
 
@@ -38,6 +40,8 @@ export default async function AsteroidsPage({ searchParams }: { searchParams: Pr
   let feed: AsteroidFeed | null = null;
   try {
     feed = await getAsteroids(days);
+    const saved = feed;
+    persistAfterResponse('asteroids page', () => saveAsteroids(saved));
   } catch (error) {
     console.error('[asteroids page]', error);
   }

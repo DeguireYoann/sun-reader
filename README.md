@@ -51,10 +51,28 @@ cp .env.example .env.local
 Create a `.env.local` file with:
 
 ```env
-NASA_API_KEY=your_nasa_api_key_here
+NASA_API=your_nasa_api_key_here
+# Optional: history database (see below)
+DATABASE_URL=postgres://...
+CRON_SECRET=a-long-random-string
 ```
 
 Get your free NASA API key at: https://api.nasa.gov/
+
+### History database (optional)
+
+Space-weather and asteroid data are saved to a free Neon Postgres database so they can be charted later.
+
+1. On Vercel: **Storage → Create Database → Neon** (free plan) and connect it to the project. This adds `DATABASE_URL`.
+2. Add a `CRON_SECRET` environment variable (any long random string). Vercel Cron sends it to `/api/cron/ingest`.
+3. Redeploy. Tables are created automatically on first use.
+
+What gets saved:
+
+- After each real upstream fetch (pages and `/api/*` routes), in the background: Kp index, solar wind, NOAA scales, DONKI flares / CMEs / storms / notifications, NeoWs close approaches. Inserts are upserts, so nothing is duplicated.
+- Every day at 06:00 UTC (`vercel.json` cron): all of the above, plus a raw snapshot of each source in `api_snapshots` (kept 180 days).
+
+Without `DATABASE_URL` the site works exactly as before and nothing is saved. Schema: `app/lib/server/db/schema.ts`.
 
 ### Development
 
