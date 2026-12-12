@@ -14,7 +14,7 @@ interface GlobeProps {
   onSelect: (index: number | null) => void;
 }
 
-function Earth() {
+export function Earth() {
   const texture = useTexture('/textures/earth_atmos_2048.jpg', (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
   });
@@ -68,7 +68,7 @@ function PulseMarker() {
   );
 }
 
-function useDotTexture() {
+export function useDotTexture() {
   return useMemo(() => {
     const size = 64;
     const canvas = document.createElement('canvas');
