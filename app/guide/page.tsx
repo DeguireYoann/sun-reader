@@ -449,6 +449,12 @@ export default function GuidePage() {
               </tbody>
             </table>
           </div>
+          <Callout title="Building a history">
+            Sun Reader keeps a copy of the space weather readings (Kp, solar wind, NOAA scales), NASA DONKI events
+            (flares, CMEs, storms) and asteroid approaches in a database. A daily job at 06:00 UTC fills it even when
+            nobody visits, so future charts can compare today with past weeks. Raw API snapshots are kept 180 days.
+            ISS positions are not stored.
+          </Callout>
           <p className="flex items-center gap-2 text-[14px] text-[var(--text-muted)]">
             <Activity size={16} aria-hidden="true" /> If a source is down, its page says so and shows what it could load.
           </p>
