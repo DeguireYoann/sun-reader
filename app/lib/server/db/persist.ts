@@ -210,6 +210,13 @@ export async function saveAsteroids(feed: AsteroidFeed) {
        name = excluded.name, hazardous = excluded.hazardous, diameter_min_m = excluded.diameter_min_m,
        diameter_max_m = excluded.diameter_max_m, velocity_kms = excluded.velocity_kms,
        miss_km = excluded.miss_km, miss_lunar = excluded.miss_lunar, jpl_url = excluded.jpl_url,
-       updated_at = now()`
+       updated_at = now()
+     where (neo_approaches.approach_at, neo_approaches.name, neo_approaches.hazardous,
+            neo_approaches.diameter_min_m, neo_approaches.diameter_max_m, neo_approaches.velocity_kms,
+            neo_approaches.miss_km, neo_approaches.miss_lunar, neo_approaches.jpl_url)
+       is distinct from
+           (excluded.approach_at, excluded.name, excluded.hazardous,
+            excluded.diameter_min_m, excluded.diameter_max_m, excluded.velocity_kms,
+            excluded.miss_km, excluded.miss_lunar, excluded.jpl_url)`
   );
 }

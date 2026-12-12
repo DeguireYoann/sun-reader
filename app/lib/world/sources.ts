@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { safeUrl } from '../safe-url';
 import { fetchRaw, htmlToText, isoOrNull } from '../outages/fetch';
 import type { AlertLevel, Disaster, DisasterType, Headline, NaturalCategory, NaturalEvent, Quake } from './types';
 
@@ -32,7 +33,7 @@ export function parseUsgs(raw: unknown): Quake[] {
       depthKm: num(depth),
       tsunami: f.properties?.tsunami === 1,
       alert: f.properties?.alert ?? null,
-      url: f.properties?.url ?? 'https://earthquake.usgs.gov/earthquakes/map/',
+      url: safeUrl(f.properties?.url) ?? 'https://earthquake.usgs.gov/earthquakes/map/',
     });
   }
   return out.sort((a, b) => b.mag - a.mag);
@@ -86,7 +87,7 @@ export function parseEonet(raw: unknown): NaturalEvent[] {
       lat: p[1],
       lon: p[0],
       magnitude: g?.magnitudeValue != null ? `${g.magnitudeValue} ${g.magnitudeUnit ?? ''}`.trim() : null,
-      url: e.sources?.[0]?.url ?? e.link ?? null,
+      url: safeUrl(e.sources?.[0]?.url) ?? safeUrl(e.link),
     });
   }
   return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
@@ -144,7 +145,7 @@ export function parseGdacs(raw: unknown): Disaster[] {
       from: isoOrNull(p.fromdate),
       lat: pt[1],
       lon: pt[0],
-      url: p.url?.report ?? (p.eventid ? `https://www.gdacs.org/report.aspx?eventtype=${type}&eventid=${p.eventid}` : null),
+      url: safeUrl(p.url?.report) ?? (p.eventid ? `https://www.gdacs.org/report.aspx?eventtype=${encodeURIComponent(type)}&eventid=${encodeURIComponent(String(p.eventid))}` : null),
     });
   }
   const rank: Record<AlertLevel, number> = { Red: 2, Orange: 1, Green: 0 };
@@ -180,7 +181,7 @@ export function parseGdelt(raw: unknown, limit = 15): Headline[] {
   const seen = new Set<string>();
   const out: Headline[] = [];
   for (const a of articles) {
-    if (!a.url || !a.title || !/^https?:\/\//.test(a.url)) continue;
+    if (!a.url || !a.title || !safeUrl(a.url)) continue;
     const key = a.title.toLowerCase().replace(/\W+/g, ' ').trim();
     if (seen.has(key)) continue; // same wire story on many sites
     seen.add(key);
