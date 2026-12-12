@@ -33,29 +33,42 @@ export default function Dashboard({ activeSection, onDataLoad, onEventSelect }: 
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-    try {
-      const solarData = await fetchSolarDataFromAPI();
-      setData(solarData);
-      setLastUpdated(new Date());
-      onDataLoad?.(solarData);
-    } catch (err) {
-      setError('Failed to fetch solar data. Please try again.');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [onDataLoad]);
-
+  // Initial load, manual refresh and silent background refresh. Stale responses are ignored.
   useEffect(() => {
-    loadData();
+    let cancelled = false;
 
-    const interval = setInterval(loadData, AUTO_REFRESH_INTERVAL);
-    return () => clearInterval(interval);
-  }, [loadData]);
+    const run = () =>
+      fetchSolarDataFromAPI()
+        .then((solarData) => {
+          if (cancelled) return;
+          setData(solarData);
+          setError(null);
+          setLastUpdated(new Date());
+          onDataLoad?.(solarData);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setError('Failed to fetch solar data. Please try again.');
+          console.error(err);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+
+    void run();
+    const interval = setInterval(run, AUTO_REFRESH_INTERVAL);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [onDataLoad, reloadKey]);
+
+  const loadData = useCallback(() => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   // Sorted data - most recent first
   const sortedCME = useMemo(() => (data ? sortCME(data.cme) : []), [data]);

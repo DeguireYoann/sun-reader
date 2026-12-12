@@ -1,21 +1,16 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import {
   getDismissedNotifications,
   dismissNotification,
   dismissNotifications,
   isNotificationDismissed,
-  filterDismissedNotifications,
 } from '../lib/dismissed-notifications';
 
 export function useDismissedNotifications() {
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-
-  // Load dismissed IDs on mount
-  useEffect(() => {
-    setDismissedIds(getDismissedNotifications());
-  }, []);
+  // Lazy init reads localStorage once on the client (getDismissedNotifications guards against SSR).
+  const [dismissedIds, setDismissedIds] = useState<string[]>(getDismissedNotifications);
 
   const dismiss = useCallback((id: string) => {
     dismissNotification(id);

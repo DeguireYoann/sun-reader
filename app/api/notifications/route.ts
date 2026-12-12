@@ -1,48 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { fetchNotifications } from '../../lib/nasa-api';
-import { cache, CACHE_KEYS, CACHE_TTL } from '../../lib/cache';
-import { NASANotification, NotificationType } from '../../types/nasa';
+import { NextRequest } from 'next/server';
+import { fetchNotifications } from '../../lib/server/nasa';
+import { jsonError, jsonOk, parseIntParam } from '../../lib/server/http';
+import { NotificationType } from '../../types/nasa';
+
+const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  'all', 'FLR', 'SEP', 'CME', 'IPS', 'MPC', 'GST', 'RBE', 'report',
+];
 
 export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+
+  const days = parseIntParam(params.get('days'), { min: 1, max: 30, fallback: 10 });
+  if (days === null) return jsonError('`days` must be an integer between 1 and 30', 400);
+
+  const type = (params.get('type') ?? 'all') as NotificationType;
+  if (!NOTIFICATION_TYPES.includes(type)) return jsonError('Unknown notification `type`', 400);
+
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const days = parseInt(searchParams.get('days') || '10', 10);
-    const type = (searchParams.get('type') || 'all') as NotificationType;
-
-    // Create a unique cache key based on parameters
-    const cacheKey = `${CACHE_KEYS.NOTIFICATIONS}-${days}-${type}`;
-
-    // Check cache first
-    const cachedData = cache.get<NASANotification[]>(cacheKey);
-    const metadata = cache.getMetadata(cacheKey);
-
-    if (cachedData && metadata) {
-      return NextResponse.json({
-        data: cachedData,
-        cached: true,
-        cachedAt: new Date(metadata.cachedAt).toISOString(),
-        expiresAt: new Date(metadata.expiresAt).toISOString(),
-      });
-    }
-
-    // Fetch fresh data from NASA API
-    const notifications = await fetchNotifications(days, type);
-
-    // Store in cache
-    cache.set(cacheKey, notifications, CACHE_TTL.NOTIFICATIONS);
-    const newMetadata = cache.getMetadata(cacheKey);
-
-    return NextResponse.json({
-      data: notifications,
-      cached: false,
-      cachedAt: newMetadata ? new Date(newMetadata.cachedAt).toISOString() : null,
-      expiresAt: newMetadata ? new Date(newMetadata.expiresAt).toISOString() : null,
-    });
+    return jsonOk(await fetchNotifications(days, type));
   } catch (error) {
-    console.error('Error in notifications API route:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch notifications' },
-      { status: 500 }
-    );
+    console.error('notifications route failed:', error instanceof Error ? error.message : error);
+    return jsonError('Failed to fetch notifications', 502);
   }
 }

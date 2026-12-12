@@ -2,16 +2,12 @@ import { SolarData, NASANotification, NotificationType } from '../types/nasa';
 
 interface SolarDataResponse {
   data: SolarData;
-  cached: boolean;
-  cachedAt: string | null;
-  expiresAt: string | null;
+  fetchedAt: string;
 }
 
 interface NotificationsResponse {
   data: NASANotification[];
-  cached: boolean;
-  cachedAt: string | null;
-  expiresAt: string | null;
+  fetchedAt: string;
 }
 
 export async function fetchSolarDataFromAPI(): Promise<SolarData> {
