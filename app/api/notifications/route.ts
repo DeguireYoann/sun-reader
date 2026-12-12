@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import { fetchNotifications } from '../../lib/server/nasa';
 import { jsonError, jsonOk, parseIntParam } from '../../lib/server/http';
 import { NotificationType } from '../../types/nasa';
+import { persistAfterResponse } from '../../lib/server/db/background';
+import { saveNotifications } from '../../lib/server/db/persist';
 
 const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'all', 'FLR', 'SEP', 'CME', 'IPS', 'MPC', 'GST', 'RBE', 'report',
@@ -17,7 +19,9 @@ export async function GET(request: NextRequest) {
   if (!NOTIFICATION_TYPES.includes(type)) return jsonError('Unknown notification `type`', 400);
 
   try {
-    return jsonOk(await fetchNotifications(days, type));
+    const list = await fetchNotifications(days, type);
+    persistAfterResponse('api/notifications', () => saveNotifications(list));
+    return jsonOk(list);
   } catch (error) {
     console.error('notifications route failed:', error instanceof Error ? error.message : error);
     return jsonError('Failed to fetch notifications', 502);

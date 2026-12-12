@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAsteroids } from '../../lib/space/neo';
 import { parseIntParam } from '../../lib/space/http';
+import { persistAfterResponse } from '../../lib/server/db/background';
+import { saveAsteroids } from '../../lib/server/db/persist';
 
 export async function GET(request: NextRequest) {
   const days = parseIntParam(request.nextUrl.searchParams.get('days'), { min: 1, max: 7, fallback: 7 });
@@ -9,6 +11,7 @@ export async function GET(request: NextRequest) {
   }
   try {
     const feed = await getAsteroids(days);
+    persistAfterResponse('api/asteroids', () => saveAsteroids(feed));
     return NextResponse.json(feed, {
       headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' },
     });
