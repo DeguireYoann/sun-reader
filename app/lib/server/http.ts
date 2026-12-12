@@ -19,13 +19,5 @@ export function jsonError(message: string, status: number) {
   );
 }
 
-/** Parses an integer query param, or returns null if it is missing, malformed or out of range. */
-export function parseIntParam(
-  value: string | null,
-  { min, max, fallback }: { min: number; max: number; fallback: number }
-): number | null {
-  if (value === null || value === '') return fallback;
-  if (!/^\d+$/.test(value)) return null;
-  const n = Number(value);
-  return n >= min && n <= max ? n : null;
-}
+// Shared with the space-data routes.
+export { parseIntParam } from '../space/http';
